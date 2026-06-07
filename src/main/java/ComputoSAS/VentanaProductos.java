@@ -33,14 +33,58 @@ public class VentanaProductos extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setResizable(false);
 
-        JPanel fondo = DiseñoEstilo.establecerFondoYLlogo(this, "/imagenes/fondo.jpg", "/imagenes/logo.png");
+        JPanel fondo = DiseñoEstilo.establecerFondoYLlogo(
+                this,
+                "/imagenes/fondo.jpg",
+                "/imagenes/logo.png"
+        );
+
         fondo.setLayout(new BorderLayout());
 
         fondo.add(crearEncabezado(), BorderLayout.NORTH);
         fondo.add(crearTabla(), BorderLayout.CENTER);
-        if (esAdmin) fondo.add(crearFormularioYBotones(), BorderLayout.SOUTH);
+
+        // ==========================
+        // PANEL INFERIOR
+        // ==========================
+        JPanel panelSur = new JPanel(new BorderLayout());
+        panelSur.setOpaque(false);
+
+        // Formulario solo para administradores
+        if (esAdmin) {
+            panelSur.add(crearFormularioYBotones(), BorderLayout.CENTER);
+        }
+
+        // Botones de navegación
+        JPanel panelNavegacion = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        panelNavegacion.setOpaque(false);
+
+        JButton btnVolver = new JButton("Volver");
+        JButton btnSalir = new JButton("Salir");
+
+        btnVolver.setPreferredSize(new Dimension(100, 35));
+        btnSalir.setPreferredSize(new Dimension(100, 35));
+
+        DiseñoEstilo.aplicarEstiloBoton(btnVolver);
+        DiseñoEstilo.aplicarEstiloBoton(btnSalir);
+
+        btnVolver.addActionListener(e -> {
+            dispose();
+            ventanaPrincipal.setVisible(true);
+        });
+
+        btnSalir.addActionListener(e -> System.exit(0));
+
+        panelNavegacion.add(btnVolver);
+        panelNavegacion.add(btnSalir);
+
+        panelSur.add(panelNavegacion, BorderLayout.SOUTH);
+
+        fondo.add(panelSur, BorderLayout.SOUTH);
 
         cargarProductosEnTabla();
+
+        setVisible(true);
     }
 
     private JPanel crearEncabezado() {

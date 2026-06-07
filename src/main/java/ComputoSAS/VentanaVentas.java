@@ -143,9 +143,13 @@ public class VentanaVentas extends JFrame {
     }
 
     private JPanel crearPanelPendientes() {
+
         JPanel panel = new JPanel(new BorderLayout());
 
-        DefaultTableModel modelo = new DefaultTableModel(new String[]{"ID Venta", "Cliente", "Fecha", "Total"}, 0) {
+        DefaultTableModel modelo = new DefaultTableModel(
+                new String[]{"ID Venta", "Cliente", "Fecha", "Total"}, 0) {
+
+            @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
@@ -154,77 +158,29 @@ public class VentanaVentas extends JFrame {
         JTable tabla = new JTable(modelo);
 
         try (PreparedStatement ps = conexion.prepareStatement(
-                "SELECT v.idVenta, c.nombre, v.fecha, v.total FROM ventas v JOIN clientes c ON v.idCliente = c.idCliente WHERE v.estado = 'Pendiente'")) {
+                "SELECT id, idCliente, fecha, total " +
+                        "FROM ventas " +
+                        "WHERE LOWER(estado)='pendiente'")) {
+
             ResultSet rs = ps.executeQuery();
+
             while (rs.next()) {
                 modelo.addRow(new Object[]{
-                        rs.getInt("idVenta"),
-                        rs.getString("nombre"),
+                        rs.getInt("id"),
+                        rs.getInt("idCliente"),
                         rs.getTimestamp("fecha"),
                         rs.getDouble("total")
                 });
             }
+
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error al cargar ventas pendientes: " + e.getMessage());
+            JOptionPane.showMessageDialog(this,
+                    "Error al cargar ventas pendientes: "
+                            + e.getMessage());
         }
 
         panel.add(new JScrollPane(tabla), BorderLayout.CENTER);
-        return panel;
-    }
 
-    private JPanel crearPanelEstadoClientes() {
-        JPanel panel = new JPanel(new BorderLayout());
-
-        DefaultTableModel modelo = new DefaultTableModel(new String[]{"ID Venta", "Cliente", "Fecha", "Estado", "Total"}, 0) {
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        JTable tabla = new JTable(modelo);
-        JTextField tfBuscar = new JTextField(20);
-        JButton btnBuscar = new JButton("Buscar Cliente");
-
-        JPanel panelBuscar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panelBuscar.add(new JLabel("Nombre:"));
-        panelBuscar.add(tfBuscar);
-        panelBuscar.add(btnBuscar);
-
-        btnBuscar.addActionListener(e -> {
-            modelo.setRowCount(0);
-            String filtro = tfBuscar.getText().trim().toLowerCase();
-            try (PreparedStatement ps = conexion.prepareStatement(
-                    "SELECT v.idVenta, c.nombre, v.fecha, v.estado, v.total FROM ventas v JOIN clientes c ON v.idCliente = c.idCliente WHERE LOWER(c.nombre) LIKE ?")) {
-                ps.setString(1, "%" + filtro + "%");
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    modelo.addRow(new Object[]{
-                            rs.getInt("idVenta"),
-                            rs.getString("nombre"),
-                            rs.getTimestamp("fecha"),
-                            rs.getString("estado"),
-                            rs.getDouble("total")
-                    });
-                }
-            } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Error al buscar cliente: " + ex.getMessage());
-            }
-        });
-
-        tabla.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    int fila = tabla.getSelectedRow();
-                    if (fila >= 0) {
-                        int idVenta = (int) modelo.getValueAt(fila, 0);
-                        mostrarFactura(idVenta);
-                    }
-                }
-            }
-        });
-
-        panel.add(panelBuscar, BorderLayout.NORTH);
-        panel.add(new JScrollPane(tabla), BorderLayout.CENTER);
         return panel;
     }
 
@@ -281,6 +237,7 @@ public class VentanaVentas extends JFrame {
     }
 
     class PanelConFondo extends JPanel {
+
         private final Image fondo;
         public PanelConFondo(String ruta) {
             this.fondo = new ImageIcon(getClass().getResource(ruta)).getImage();
@@ -289,6 +246,86 @@ public class VentanaVentas extends JFrame {
             super.paintComponent(g);
             g.drawImage(fondo, 0, 0, getWidth(), getHeight(), this);
         }
+    }
+    private JPanel crearPanelEstadoClientes() {
+
+        JPanel panel = new JPanel(new BorderLayout());
+
+        DefaultTableModel modelo = new DefaultTableModel(
+                new String[]{"ID Venta", "Cliente ID", "Fecha", "Estado", "Total"}, 0) {
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        JTable tabla = new JTable(modelo);
+
+        JTextField tfBuscar = new JTextField(20);
+        JButton btnBuscar = new JButton("Buscar");
+
+        JPanel panelBuscar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+        panelBuscar.add(new JLabel("ID Cliente:"));
+        panelBuscar.add(tfBuscar);
+        panelBuscar.add(btnBuscar);
+
+        btnBuscar.addActionListener(e -> {
+
+            modelo.setRowCount(0);
+
+            try (PreparedStatement ps = conexion.prepareStatement(
+                    "SELECT id, idCliente, fecha, estado, total " +
+                            "FROM ventas " +
+                            "WHERE CAST(idCliente AS CHAR) LIKE ?")) {
+
+                ps.setString(1, "%" + tfBuscar.getText().trim() + "%");
+
+                ResultSet rs = ps.executeQuery();
+
+                while (rs.next()) {
+
+                    modelo.addRow(new Object[]{
+                            rs.getInt("id"),
+                            rs.getInt("idCliente"),
+                            rs.getTimestamp("fecha"),
+                            rs.getString("estado"),
+                            rs.getDouble("total")
+                    });
+                }
+
+            } catch (SQLException ex) {
+
+                JOptionPane.showMessageDialog(this,
+                        "Error al buscar ventas: "
+                                + ex.getMessage());
+            }
+        });
+
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+
+                if (e.getClickCount() == 2) {
+
+                    int fila = tabla.getSelectedRow();
+
+                    if (fila >= 0) {
+
+                        int idVenta =
+                                (Integer) modelo.getValueAt(fila, 0);
+
+                        mostrarFactura(idVenta);
+                    }
+                }
+            }
+        });
+
+        panel.add(panelBuscar, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tabla), BorderLayout.CENTER);
+
+        return panel;
     }
 }
 
